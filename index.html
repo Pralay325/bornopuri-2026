@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Barnapuri</title>
+  <title>Bornopuri</title>
   <!-- Copyright © 2026 Pralay Chakraborty. All Rights Reserved. -->
-  <!-- Section: Barnopuri | Target: ~4-5 min | Full Game Target: ~15 min | Date: 2026-12-25 -->
+  <!-- Section: Bornopuri | Target: ~4-5 min | Full Game Target: ~15 min | Date: 2026-12-25 -->
   <style>
     * { box-sizing: border-box; }
     body {
@@ -65,7 +65,7 @@
       <button id="btnSound">Sound: ON</button>
       <button id="btnLang">EN / HI</button>
     </div>
-    <div class="status" id="statusText">Barnapuri — Ready</div>
+    <div class="status" id="statusText">Bornopuri — Ready</div>
   </div>
 
   <canvas id="bornopuriCanvas" width="960" height="540"></canvas>
@@ -79,14 +79,14 @@
 
     const i18n = {
       en: {
-        ready: "Barnapuri — Click fountain for butterflies",
-        storm: "Soft Storm — Thunder every 20s",
+        ready: "Bornopuri — Tutul & Chiku at the huts",
+        storm: "Soft Dark Storm — Thunder every 20s",
         muted: "Sound Muted",
         butterflies: "Butterflies released!"
       },
       hi: {
-        ready: "वर्णपुरी — तितलियों के लिए फव्वारे पर क्लिक करें",
-        storm: "हल्का तूफान — हर 20s में गड़गड़ाहट",
+        ready: "वर्णपुरी — झोपड़ियों के पास टुटुल और चिकू",
+        storm: "हल्का काला तूफान — हर 20s में गड़गड़ाहट",
         muted: "आवाज़ बंद",
         butterflies: "तितलियाँ उड़ चलीं!"
       }
@@ -100,7 +100,6 @@
     let lastThunderAt = -20000;
     let t = 0;
 
-    // Safe Web Audio synthesizer (no harsh spikes)
     let audioCtx = null;
     function ensureAudio() {
       if (!soundOn) return null;
@@ -167,7 +166,7 @@
 
       const filter = ac.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(210, now);
+      filter.frequency.setValueAtTime(200, now);
 
       const gain = ac.createGain();
       gain.gain.setValueAtTime(0.0001, now);
@@ -188,28 +187,26 @@
       statusEl.textContent = override || (stormMode ? i18n[lang].storm : i18n[lang].ready);
     }
 
-    // Characters
-    const dwarf = { x: 315, hopY: 0, vy: 0, dir: 1, height: 24, shirt: "#f97316", isDwarf: true };
-    const tall  = { x: 645, hopY: 0, vy: 0, dir: -1, height: 64, shirt: "#2563eb", isDwarf: false };
-    let activeChar = dwarf;
+    // Characters: Tutul (dwarf) & Chiku (tall)
+    const tutul = { name: "Tutul", x: 315, hopY: 0, vy: 0, dir: 1, height: 24, shirt: "#f97316", isDwarf: true };
+    const chiku = { name: "Chiku", x: 645, hopY: 0, vy: 0, dir: -1, height: 64, shirt: "#2563eb", isDwarf: false };
+    let activeChar = tutul;
 
-    // Soft cotton clouds (light charcoal during storm)
+    // Soft cotton clouds (soft light-charcoal during storm)
     const clouds = [
-      { x: 120, y: 88, scale: 1.05, speed: 0.22 },
-      { x: 430, y: 72, scale: 1.25, speed: 0.18 },
-      { x: 750, y: 96, scale: 1.0, speed: 0.25 }
+      { x: 120, y: 86, scale: 1.05, speed: 0.22 },
+      { x: 430, y: 70, scale: 1.25, speed: 0.18 },
+      { x: 750, y: 92, scale: 1.0, speed: 0.25 }
     ];
 
-    // Colorful birds
     const birds = Array.from({ length: 6 }, (_, i) => ({
       x: 110 + i * 140,
-      y: 135 + (i % 3) * 26,
+      y: 132 + (i % 3) * 24,
       speed: 0.8 + (i % 3) * 0.25,
       color: ["#e11d48", "#d97706", "#0284c7", "#7c3aed", "#059669", "#db2777"][i],
       phase: i * 1.1
     }));
 
-    // Confetti papers
     const papers = Array.from({ length: 18 }, (_, i) => ({
       x: 90 + i * 46,
       y: floorY - 12 - (i % 3) * 7,
@@ -217,10 +214,9 @@
       phase: i * 0.65
     }));
 
-    // Fountain drops & butterflies
     const drops = [];
     const butterflies = [];
-    const fountain = { x: 480, y: floorY, w: 96, h: 36 };
+    const fountain = { x: 480, y: floorY };
 
     function spawnButterflies(count = 7) {
       const palette = ["#f472b6", "#facc15", "#38bdf8", "#c084fc", "#4ade80"];
@@ -242,7 +238,7 @@
 
     function moveActive(dx) {
       ensureAudio();
-      activeChar = activeChar === dwarf ? tall : dwarf;
+      activeChar = activeChar === tutul ? chiku : tutul;
       activeChar.x = Math.max(270, Math.min(690, activeChar.x + dx));
       activeChar.dir = dx >= 0 ? 1 : -1;
     }
@@ -291,10 +287,15 @@
     });
 
     function drawSoftCloud(c) {
-      const fill = stormMode ? "rgba(71, 85, 105, 0.78)" : "rgba(255, 255, 255, 0.92)";
+      const fill = stormMode ? "rgba(51, 65, 85, 0.88)" : "rgba(255, 255, 255, 0.94)";
+      const shade = stormMode ? "rgba(30, 41, 59, 0.65)" : "rgba(226, 232, 240, 0.7)";
       ctx.save();
       ctx.translate(c.x, c.y);
       ctx.scale(c.scale, c.scale);
+      ctx.fillStyle = shade;
+      ctx.beginPath();
+      ctx.ellipse(12, 12, 58, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = fill;
       ctx.beginPath();
       ctx.arc(0, 0, 28, 0, Math.PI * 2);
@@ -306,17 +307,51 @@
     }
 
     function drawHut(x, w, h, wallColor, roofColor, doorColor) {
+      // Porch step
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(x - 8, floorY - 8, w + 16, 8);
+      // Wall
       ctx.fillStyle = wallColor;
-      ctx.fillRect(x, floorY - h, w, h);
+      ctx.fillRect(x, floorY - 8 - h, w, h);
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.25)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, floorY - 8 - h, w, h);
+      // Roof + eaves
       ctx.fillStyle = roofColor;
       ctx.beginPath();
-      ctx.moveTo(x - 16, floorY - h);
-      ctx.lineTo(x + w / 2, floorY - h - 56);
-      ctx.lineTo(x + w + 16, floorY - h);
+      ctx.moveTo(x - 20, floorY - 8 - h);
+      ctx.lineTo(x + w / 2, floorY - 8 - h - 62);
+      ctx.lineTo(x + w + 20, floorY - 8 - h);
       ctx.closePath();
       ctx.fill();
+      // Roof trim
+      ctx.strokeStyle = "#fef3c7";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Door with frame & handle
+      const dx = x + w / 2 - 21;
+      const dy = floorY - 8 - 68;
       ctx.fillStyle = doorColor;
-      ctx.fillRect(x + w / 2 - 20, floorY - 68, 40, 68);
+      ctx.fillRect(dx, dy, 42, 68);
+      ctx.strokeStyle = "#fde68a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(dx, dy, 42, 68);
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(dx + 34, dy + 36, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Window with crossbars
+      const wx = x + 16;
+      const wy = floorY - 8 - h + 24;
+      ctx.fillStyle = "#fef9c3";
+      ctx.fillRect(wx, wy, 28, 28);
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wx, wy, 28, 28);
+      ctx.beginPath();
+      ctx.moveTo(wx + 14, wy); ctx.lineTo(wx + 14, wy + 28);
+      ctx.moveTo(wx, wy + 14); ctx.lineTo(wx + 28, wy + 14);
+      ctx.stroke();
     }
 
     function drawPerson(p) {
@@ -331,6 +366,13 @@
       const headR = p.isDwarf ? 10 : 12;
       const bob = Math.sin(t * 2 + (p.isDwarf ? 0 : 1.5)) * 2.5;
 
+      // Shadow
+      ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(p.x, floorY + 2, 16, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs
       ctx.strokeStyle = "#1f2937";
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -338,13 +380,26 @@
       ctx.moveTo(p.x + 5, baseY - 18); ctx.lineTo(p.x + 6, baseY);
       ctx.stroke();
 
+      // Shirt
       ctx.fillStyle = p.shirt;
       ctx.fillRect(p.x - 11, baseY - 18 - p.height + bob, 22, p.height);
 
+      // Head & hair
+      const headY = baseY - 18 - p.height - headR + bob;
       ctx.fillStyle = "#fde68a";
       ctx.beginPath();
-      ctx.arc(p.x, baseY - 18 - p.height - headR + bob, headR, 0, Math.PI * 2);
+      ctx.arc(p.x, headY, headR, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.arc(p.x, headY - 2, headR, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      // Name tag
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(p.name, p.x, headY - headR - 8);
     }
 
     function drawFountain() {
@@ -396,11 +451,10 @@
       t += 0.04;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Sky
       const skyGrad = ctx.createLinearGradient(0, 0, 0, floorY);
       if (stormMode) {
-        skyGrad.addColorStop(0, "#334155");
-        skyGrad.addColorStop(1, "#64748b");
+        skyGrad.addColorStop(0, "#1e293b");
+        skyGrad.addColorStop(1, "#475569");
       } else {
         skyGrad.addColorStop(0, "#7dd3fc");
         skyGrad.addColorStop(1, "#e0f2fe");
@@ -408,10 +462,9 @@
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, canvas.width, floorY);
 
-      // 20-second thunder cadence during storm
       if (stormMode && nowMs - lastThunderAt >= 20000) {
         lastThunderAt = nowMs;
-        flashAlpha = 0.45;
+        flashAlpha = 0.42;
         playThunder20s();
       }
       if (flashAlpha > 0) {
@@ -420,14 +473,12 @@
         flashAlpha = Math.max(0, flashAlpha - 0.025);
       }
 
-      // Soft clouds
       clouds.forEach(c => {
         c.x += c.speed * (stormMode ? 1.35 : 0.8);
         if (c.x > canvas.width + 90) c.x = -90;
         drawSoftCloud(c);
       });
 
-      // Colorful birds
       birds.forEach(b => {
         b.x += b.speed;
         if (b.x > canvas.width + 30) b.x = -30;
@@ -440,19 +491,15 @@
         ctx.stroke();
       });
 
-      // Lowered floor
       ctx.fillStyle = stormMode ? "#15803d" : "#16a34a";
       ctx.fillRect(0, floorY, canvas.width, canvas.height - floorY);
 
-      // Huts
-      drawHut(95, 145, 120, "#fbbf24", "#dc2626", "#78350f");
-      drawHut(720, 150, 130, "#38bdf8", "#7c3aed", "#4c1d95");
+      drawHut(95, 145, 118, "#fbbf24", "#dc2626", "#78350f");
+      drawHut(720, 150, 128, "#38bdf8", "#7c3aed", "#4c1d95");
 
-      // Fountain & butterflies
       drawFountain();
       drawButterflies();
 
-      // Confetti papers
       papers.forEach(p => {
         const sway = Math.sin(t + p.phase) * 9;
         const hop = Math.abs(Math.cos(t * 0.8 + p.phase)) * 6;
@@ -460,9 +507,8 @@
         ctx.fillRect(p.x + sway, p.y - hop, 10, 6);
       });
 
-      // Dwarf & tall person
-      drawPerson(dwarf);
-      drawPerson(tall);
+      drawPerson(tutul);
+      drawPerson(chiku);
 
       requestAnimationFrame(loop);
     }
