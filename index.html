@@ -18,28 +18,72 @@
     const canvas = document.getElementById("bornopuriCanvas");
     const ctx = canvas.getContext("2d");
     const floorY = 435;
+    let t = 0;
 
-    ctx.fillStyle = "#bae6fd";
-    ctx.fillRect(0, 0, canvas.width, floorY);
+    const papers = Array.from({ length: 18 }, (_, i) => ({
+      x: 120 + i * 42,
+      y: floorY - 14 - (i % 3) * 8,
+      color: ["#f43f5e", "#f59e0b", "#10b981", "#3b82f6", "#ec4899"][i % 5],
+      phase: i * 0.7
+    }));
 
-    ctx.fillStyle = "#16a34a";
-    ctx.fillRect(0, floorY, canvas.width, canvas.height - floorY);
+    function drawHut(x, w, h, wallColor, roofColor, doorColor) {
+      ctx.fillStyle = wallColor;
+      ctx.fillRect(x, floorY - h, w, h);
+      ctx.fillStyle = roofColor;
+      ctx.beginPath();
+      ctx.moveTo(x - 16, floorY - h);
+      ctx.lineTo(x + w / 2, floorY - h - 58);
+      ctx.lineTo(x + w + 16, floorY - h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = doorColor;
+      ctx.fillRect(x + w / 2 - 20, floorY - 68, 40, 68);
+    }
 
-    // Hut 1
-    ctx.fillStyle = "#fbbf24";
-    ctx.fillRect(115, floorY - 125, 150, 125);
-    ctx.fillStyle = "#dc2626";
-    ctx.beginPath();
-    ctx.moveTo(99, floorY - 125); ctx.lineTo(190, floorY - 183); ctx.lineTo(281, floorY - 125);
-    ctx.closePath(); ctx.fill();
+    function drawPerson(x, baseY, bodyH, shirt, isDwarf) {
+      const headR = isDwarf ? 10 : 12;
+      const bob = Math.sin(t * 2 + (isDwarf ? 0 : 1.5)) * 3;
+      ctx.fillStyle = shirt;
+      ctx.fillRect(x - 10, baseY - 18 - bodyH + bob, 20, bodyH);
+      ctx.fillStyle = "#fde68a";
+      ctx.beginPath();
+      ctx.arc(x, baseY - 18 - bodyH - headR + bob, headR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#1f2937";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x - 5, baseY - 18); ctx.lineTo(x - 6, baseY);
+      ctx.moveTo(x + 5, baseY - 18); ctx.lineTo(x + 6, baseY);
+      ctx.stroke();
+    }
 
-    // Hut 2
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillRect(695, floorY - 135, 160, 135);
-    ctx.fillStyle = "#7c3aed";
-    ctx.beginPath();
-    ctx.moveTo(679, floorY - 135); ctx.lineTo(775, floorY - 193); ctx.lineTo(871, floorY - 135);
-    ctx.closePath(); ctx.fill();
+    function draw() {
+      t += 0.04;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillRect(0, 0, canvas.width, floorY);
+
+      ctx.fillStyle = "#16a34a";
+      ctx.fillRect(0, floorY, canvas.width, canvas.height - floorY);
+
+      drawHut(115, 150, 125, "#fbbf24", "#dc2626", "#78350f");
+      drawHut(695, 160, 135, "#38bdf8", "#7c3aed", "#4c1d95");
+
+      papers.forEach(p => {
+        const sway = Math.sin(t + p.phase) * 9;
+        const hop = Math.abs(Math.cos(t * 0.8 + p.phase)) * 6;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x + sway, p.y - hop, 10, 6);
+      });
+
+      drawPerson(295, floorY, 22, "#f97316", true);
+      drawPerson(660, floorY, 64, "#2563eb", false);
+
+      requestAnimationFrame(draw);
+    }
+    draw();
   </script>
 </body>
 </html>
