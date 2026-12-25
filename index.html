@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barnapuri</title>
+  <!-- Copyright © 2026 Pralay Chakraborty. All Rights Reserved. -->
+  <!-- Section: Barnopuri | Target: ~4-5 min | Full Game Target: ~15 min | Date: 2026-12-25 -->
+  <style>
+    body { margin: 0; background: #0f172a; display: flex; justify-content: center; padding: 12px; }
+    canvas { width: 100%; max-width: 960px; border-radius: 10px; background: #bae6fd; }
+  </style>
+</head>
+<body>
+  <canvas id="bornopuriCanvas" width="960" height="540"></canvas>
+  <script>
+    // Copyright © 2026 Pralay Chakraborty. All Rights Reserved.
+    const canvas = document.getElementById("bornopuriCanvas");
+    const ctx = canvas.getContext("2d");
+    const floorY = 435;
+
+    ctx.fillStyle = "#bae6fd";
+    ctx.fillRect(0, 0, canvas.width, floorY);
+
+    ctx.fillStyle = "#16a34a";
+    ctx.fillRect(0, floorY, canvas.width, canvas.height - floorY);
+
+    // Hut 1
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(115, floorY - 125, 150, 125);
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath();
+    ctx.moveTo(99, floorY - 125); ctx.lineTo(190, floorY - 183); ctx.lineTo(281, floorY - 125);
+    ctx.closePath(); ctx.fill();
+
+    // Hut 2
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(695, floorY - 135, 160, 135);
+    ctx.fillStyle = "#7c3aed";
+    ctx.beginPath();
+    ctx.moveTo(679, floorY - 135); ctx.lineTo(775, floorY - 193); ctx.lineTo(871, floorY - 135);
+    ctx.closePath(); ctx.fill();
+  </script>
+</body>
+</html>
