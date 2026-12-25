@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bornopuri</title>
   <!-- Copyright © 2026 Pralay Chakraborty. All Rights Reserved. -->
-  <!-- Section: Bornopuri | Target: ~4-5 min | Full Game Target: ~15 min | Date: 2026-12-25 -->
+  <!-- Section: Barnopuri | Target: ~4-5 min | Full Game Target: ~15 min | Date: 2026-12-25 -->
   <style>
     * { box-sizing: border-box; }
     body {
@@ -79,13 +79,13 @@
 
     const i18n = {
       en: {
-        ready: "Bornopuri — Tutul & Chiku at the huts",
+        ready: "Bornopuri — Tutul (boy) & Chiku (squirrel)",
         storm: "Soft Dark Storm — Thunder every 20s",
         muted: "Sound Muted",
         butterflies: "Butterflies released!"
       },
       hi: {
-        ready: "वर्णपुरी — झोपड़ियों के पास टुटुल और चिकू",
+        ready: "वर्णपुरी — टुटुल (बच्चा) और चिकू (गिलहरी)",
         storm: "हल्का काला तूफान — हर 20s में गड़गड़ाहट",
         muted: "आवाज़ बंद",
         butterflies: "तितलियाँ उड़ चलीं!"
@@ -187,12 +187,11 @@
       statusEl.textContent = override || (stormMode ? i18n[lang].storm : i18n[lang].ready);
     }
 
-    // Characters: Tutul (dwarf) & Chiku (tall)
-    const tutul = { name: "Tutul", x: 315, hopY: 0, vy: 0, dir: 1, height: 24, shirt: "#f97316", isDwarf: true };
-    const chiku = { name: "Chiku", x: 645, hopY: 0, vy: 0, dir: -1, height: 64, shirt: "#2563eb", isDwarf: false };
+    // Characters: Tutul (little boy) & Chiku (cute squirrel)
+    const tutul = { name: "Tutul", x: 315, hopY: 0, vy: 0, dir: 1, shirt: "#f97316" };
+    const chiku = { name: "Chiku", x: 645, hopY: 0, vy: 0, dir: -1 };
     let activeChar = tutul;
 
-    // Soft cotton clouds (soft light-charcoal during storm)
     const clouds = [
       { x: 120, y: 86, scale: 1.05, speed: 0.22 },
       { x: 430, y: 70, scale: 1.25, speed: 0.18 },
@@ -307,16 +306,13 @@
     }
 
     function drawHut(x, w, h, wallColor, roofColor, doorColor) {
-      // Porch step
       ctx.fillStyle = "#cbd5e1";
       ctx.fillRect(x - 8, floorY - 8, w + 16, 8);
-      // Wall
       ctx.fillStyle = wallColor;
       ctx.fillRect(x, floorY - 8 - h, w, h);
       ctx.strokeStyle = "rgba(15, 23, 42, 0.25)";
       ctx.lineWidth = 2;
       ctx.strokeRect(x, floorY - 8 - h, w, h);
-      // Roof + eaves
       ctx.fillStyle = roofColor;
       ctx.beginPath();
       ctx.moveTo(x - 20, floorY - 8 - h);
@@ -324,11 +320,9 @@
       ctx.lineTo(x + w + 20, floorY - 8 - h);
       ctx.closePath();
       ctx.fill();
-      // Roof trim
       ctx.strokeStyle = "#fef3c7";
       ctx.lineWidth = 2;
       ctx.stroke();
-      // Door with frame & handle
       const dx = x + w / 2 - 21;
       const dy = floorY - 8 - 68;
       ctx.fillStyle = doorColor;
@@ -340,7 +334,6 @@
       ctx.beginPath();
       ctx.arc(dx + 34, dy + 36, 3.5, 0, Math.PI * 2);
       ctx.fill();
-      // Window with crossbars
       const wx = x + 16;
       const wy = floorY - 8 - h + 24;
       ctx.fillStyle = "#fef9c3";
@@ -354,52 +347,117 @@
       ctx.stroke();
     }
 
-    function drawPerson(p) {
-      p.hopY += p.vy;
-      if (p.hopY < 0) {
-        p.vy += 0.45;
-      } else {
-        p.hopY = 0;
-        p.vy = 0;
-      }
-      const baseY = floorY + p.hopY;
-      const headR = p.isDwarf ? 10 : 12;
-      const bob = Math.sin(t * 2 + (p.isDwarf ? 0 : 1.5)) * 2.5;
+    function drawTutul() {
+      tutul.hopY += tutul.vy;
+      if (tutul.hopY < 0) tutul.vy += 0.45;
+      else { tutul.hopY = 0; tutul.vy = 0; }
+      const baseY = floorY + tutul.hopY;
+      const bob = Math.sin(t * 2.2) * 2;
 
       // Shadow
       ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
       ctx.beginPath();
-      ctx.ellipse(p.x, floorY + 2, 16, 4.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(tutul.x, floorY + 2, 16, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Legs
-      ctx.strokeStyle = "#1f2937";
+      // Little boy legs & shoes
+      ctx.strokeStyle = "#1e3a8a";
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(p.x - 5, baseY - 18); ctx.lineTo(p.x - 6, baseY);
-      ctx.moveTo(p.x + 5, baseY - 18); ctx.lineTo(p.x + 6, baseY);
+      ctx.moveTo(tutul.x - 5, baseY - 14); ctx.lineTo(tutul.x - 6, baseY);
+      ctx.moveTo(tutul.x + 5, baseY - 14); ctx.lineTo(tutul.x + 6, baseY);
       ctx.stroke();
 
       // Shirt
-      ctx.fillStyle = p.shirt;
-      ctx.fillRect(p.x - 11, baseY - 18 - p.height + bob, 22, p.height);
+      ctx.fillStyle = tutul.shirt;
+      ctx.fillRect(tutul.x - 11, baseY - 36 + bob, 22, 22);
 
-      // Head & hair
-      const headY = baseY - 18 - p.height - headR + bob;
+      // Head & cap/hair
+      const headY = baseY - 49 + bob;
       ctx.fillStyle = "#fde68a";
       ctx.beginPath();
-      ctx.arc(p.x, headY, headR, 0, Math.PI * 2);
+      ctx.arc(tutul.x, headY, 13, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#334155";
+      ctx.fillStyle = "#dc2626";
       ctx.beginPath();
-      ctx.arc(p.x, headY - 2, headR, Math.PI, Math.PI * 2);
+      ctx.arc(tutul.x, headY - 3, 13, Math.PI, Math.PI * 2);
       ctx.fill();
+      ctx.fillRect(tutul.x - 14, headY - 5, 28, 4);
 
-      // Name tag
+      // Eyes & smile
       ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(tutul.x - 4, headY + 1, 1.8, 0, Math.PI * 2);
+      ctx.arc(tutul.x + 4, headY + 1, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(tutul.x, headY + 4, 4, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
       ctx.font = "bold 12px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(p.name, p.x, headY - headR - 8);
+      ctx.fillText("Tutul", tutul.x, headY - 21);
+    }
+
+    function drawChiku() {
+      chiku.hopY += chiku.vy;
+      if (chiku.hopY < 0) chiku.vy += 0.45;
+      else { chiku.hopY = 0; chiku.vy = 0; }
+      const baseY = floorY + chiku.hopY;
+      const tailWag = Math.sin(t * 4) * 5;
+
+      // Shadow
+      ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
+      ctx.beginPath();
+      ctx.ellipse(chiku.x, floorY + 2, 18, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bushy squirrel tail
+      ctx.fillStyle = "#92400e";
+      ctx.beginPath();
+      ctx.ellipse(chiku.x + 18 + tailWag * 0.4, baseY - 28 + tailWag * 0.5, 13, 22, 0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.ellipse(chiku.x + 21 + tailWag * 0.4, baseY - 33 + tailWag * 0.5, 8, 13, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body & paws
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.ellipse(chiku.x, baseY - 18, 12, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fef3c7";
+      ctx.beginPath();
+      ctx.ellipse(chiku.x - 2, baseY - 16, 7, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head & ears
+      const headY = baseY - 38;
+      ctx.fillStyle = "#b45309";
+      ctx.beginPath();
+      ctx.arc(chiku.x - 2, headY, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(chiku.x - 8, headY - 12, 3.5, 7, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(chiku.x + 3, headY - 12, 3.5, 7, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eye & nose
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(chiku.x - 6, headY - 1, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#451a03";
+      ctx.beginPath();
+      ctx.arc(chiku.x - 13, headY + 2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Chiku", chiku.x, headY - 23);
     }
 
     function drawFountain() {
@@ -507,8 +565,8 @@
         ctx.fillRect(p.x + sway, p.y - hop, 10, 6);
       });
 
-      drawPerson(tutul);
-      drawPerson(chiku);
+      drawTutul();
+      drawChiku();
 
       requestAnimationFrame(loop);
     }
