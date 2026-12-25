@@ -39,6 +39,7 @@
       cursor: pointer;
       background: #e2e8f0;
       color: #0f172a;
+      user-select: none;
     }
     button.active { background: #38bdf8; color: #082f49; }
     .status { font-size: 13px; color: #cbd5e1; }
@@ -79,14 +80,14 @@
 
     const i18n = {
       en: {
-        ready: "Bornopuri — Tutul (boy) & Chiku (squirrel)",
-        storm: "Soft Dark Storm — Thunder every 20s",
+        ready: "Bornopuri — Hold Left/Right for Tutul & Chiku",
+        storm: "Soft Dark Storm — Wind loop & thunder every 20s",
         muted: "Sound Muted",
         butterflies: "Butterflies released!"
       },
       hi: {
-        ready: "वर्णपुरी — टुटुल (बच्चा) और चिकू (गिलहरी)",
-        storm: "हल्का काला तूफान — हर 20s में गड़गड़ाहट",
+        ready: "वर्णपुरी — टुटुल और चिकू के लिए Left/Right दबाए रखें",
+        storm: "हल्का काला तूफान — हवा व हर 20s में गड़गड़ाहट",
         muted: "आवाज़ बंद",
         butterflies: "तितलियाँ उड़ चलीं!"
       }
@@ -100,7 +101,19 @@
     let lastThunderAt = -20000;
     let t = 0;
 
+    // Characters
+    const tutul = { name: "Tutul", x: 315, hopY: 0, vy: 0, dir: 1, shirt: "#f97316" };
+    const chiku = { name: "Chiku", x: 645, hopY: 0, vy: 0, dir: -1 };
+    let selectedChar = tutul;
+    let holdDir = 0;
+
+    // Continuous Web Audio state
     let audioCtx = null;
+    let bgGain = null;
+    let bgTimer = null;
+    let stormWindGain = null;
+    let stormWindSrc = null;
+
     function ensureAudio() {
       if (!soundOn) return null;
       if (!audioCtx) {
@@ -111,6 +124,72 @@
         audioCtx.resume().catch(() => {});
       }
       return audioCtx;
+    }
+
+    function setStormWind(enabled) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      if (enabled && !stormWindSrc && soundOn) {
+        const buffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < data.length; i++) {
+          const w = Math.random() * 2 - 1;
+          last = (last + 0.02 * w) / 1.02;
+          data[i] = last * 1.8;
+        }
+        stormWindSrc = ac.createBufferSource();
+        stormWindSrc.buffer = buffer;
+        stormWindSrc.loop = true;
+
+        const filter = ac.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 320;
+
+        stormWindGain = ac.createGain();
+        stormWindGain.gain.value = 0.045;
+
+        stormWindSrc.connect(filter).connect(stormWindGain).connect(ac.destination);
+        stormWindSrc.start();
+      } else if (!enabled && stormWindSrc) {
+        try { stormWindSrc.stop(); } catch (_) {}
+        stormWindSrc = null;
+        stormWindGain = null;
+      }
+    }
+
+    function startContinuousAudio() {
+      const ac = ensureAudio();
+      if (!ac || !soundOn) return;
+      if (!bgGain) {
+        bgGain = ac.createGain();
+        bgGain.gain.value = 0.025;
+        bgGain.connect(ac.destination);
+        const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 329.63];
+        let idx = 0;
+        bgTimer = setInterval(() => {
+          if (!soundOn || !audioCtx || audioCtx.state !== "running") return;
+          const now = audioCtx.currentTime;
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(notes[idx % notes.length], now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.03, now + 0.08);
+          g.gain.exponentialRampToValueAtTime(0.0005, now + 0.75);
+          osc.connect(g).connect(bgGain);
+          osc.start(now);
+          osc.stop(now + 0.8);
+          idx++;
+        }, 900);
+      }
+      setStormWind(stormMode);
+    }
+
+    function stopContinuousAudio() {
+      if (bgTimer) { clearInterval(bgTimer); bgTimer = null; }
+      setStormWind(false);
+      bgGain = null;
     }
 
     function playHopSound() {
@@ -187,11 +266,6 @@
       statusEl.textContent = override || (stormMode ? i18n[lang].storm : i18n[lang].ready);
     }
 
-    // Characters: Tutul (little boy) & Chiku (cute squirrel)
-    const tutul = { name: "Tutul", x: 315, hopY: 0, vy: 0, dir: 1, shirt: "#f97316" };
-    const chiku = { name: "Chiku", x: 645, hopY: 0, vy: 0, dir: -1 };
-    let activeChar = tutul;
-
     const clouds = [
       { x: 120, y: 86, scale: 1.05, speed: 0.22 },
       { x: 430, y: 70, scale: 1.25, speed: 0.18 },
@@ -235,54 +309,59 @@
       setTimeout(() => updateStatus(), 1800);
     }
 
-    function moveActive(dx) {
-      ensureAudio();
-      activeChar = activeChar === tutul ? chiku : tutul;
-      activeChar.x = Math.max(270, Math.min(690, activeChar.x + dx));
-      activeChar.dir = dx >= 0 ? 1 : -1;
+    function bindHold(id, dir) {
+      const el = document.getElementById(id);
+      const start = (e) => {
+        e.preventDefault();
+        holdDir = dir;
+        selectedChar.dir = dir;
+        startContinuousAudio();
+      };
+      const stop = () => { if (holdDir === dir) holdDir = 0; };
+      el.onpointerdown = start;
+      el.onpointerup = el.onpointerleave = el.onpointercancel = stop;
     }
+    bindHold("btnLeft", -1);
+    bindHold("btnRight", 1);
 
-    function hopActive() {
-      ensureAudio();
-      if (activeChar.hopY === 0) {
-        activeChar.vy = -8.5;
+    document.getElementById("btnHop").onclick = () => {
+      startContinuousAudio();
+      if (selectedChar.hopY === 0) {
+        selectedChar.vy = -8.5;
         playHopSound();
       }
-    }
-
-    document.getElementById("btnLeft").onclick = () => moveActive(-24);
-    document.getElementById("btnRight").onclick = () => moveActive(24);
-    document.getElementById("btnHop").onclick = hopActive;
+    };
     document.getElementById("btnFountain").onclick = (e) => {
-      ensureAudio();
+      startContinuousAudio();
       fountainOn = !fountainOn;
       e.target.classList.toggle("active", fountainOn);
       if (fountainOn) spawnButterflies(5);
     };
     document.getElementById("btnStorm").onclick = (e) => {
-      ensureAudio();
       stormMode = !stormMode;
       e.target.classList.toggle("active", stormMode);
+      if (soundOn) startContinuousAudio();
       updateStatus();
     };
     document.getElementById("btnSound").onclick = (e) => {
       soundOn = !soundOn;
       e.target.textContent = soundOn ? "Sound: ON" : "Sound: OFF";
-      if (soundOn) ensureAudio();
-      updateStatus();
+      if (soundOn) startContinuousAudio();
+      else { stopContinuousAudio(); updateStatus(); }
     };
     document.getElementById("btnLang").onclick = () => {
       lang = lang === "en" ? "hi" : "en";
       updateStatus();
     };
 
-    canvas.addEventListener("click", (ev) => {
+    canvas.addEventListener("pointerdown", (ev) => {
+      startContinuousAudio();
       const rect = canvas.getBoundingClientRect();
       const px = (ev.clientX - rect.left) * (canvas.width / rect.width);
       const py = (ev.clientY - rect.top) * (canvas.height / rect.height);
-      if (Math.abs(px - fountain.x) < 75 && py > floorY - 125) {
-        spawnButterflies(7);
-      }
+      if (Math.hypot(px - tutul.x, py - (floorY - 30)) < 45) selectedChar = tutul;
+      else if (Math.hypot(px - chiku.x, py - (floorY - 28)) < 45) selectedChar = chiku;
+      else if (Math.abs(px - fountain.x) < 75 && py > floorY - 125) spawnButterflies(7);
     });
 
     function drawSoftCloud(c) {
@@ -354,13 +433,11 @@
       const baseY = floorY + tutul.hopY;
       const bob = Math.sin(t * 2.2) * 2;
 
-      // Shadow
       ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
       ctx.beginPath();
       ctx.ellipse(tutul.x, floorY + 2, 16, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Little boy legs & shoes
       ctx.strokeStyle = "#1e3a8a";
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -368,11 +445,9 @@
       ctx.moveTo(tutul.x + 5, baseY - 14); ctx.lineTo(tutul.x + 6, baseY);
       ctx.stroke();
 
-      // Shirt
       ctx.fillStyle = tutul.shirt;
       ctx.fillRect(tutul.x - 11, baseY - 36 + bob, 22, 22);
 
-      // Head & cap/hair
       const headY = baseY - 49 + bob;
       ctx.fillStyle = "#fde68a";
       ctx.beginPath();
@@ -384,7 +459,6 @@
       ctx.fill();
       ctx.fillRect(tutul.x - 14, headY - 5, 28, 4);
 
-      // Eyes & smile
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
       ctx.arc(tutul.x - 4, headY + 1, 1.8, 0, Math.PI * 2);
@@ -398,7 +472,7 @@
 
       ctx.font = "bold 12px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Tutul", tutul.x, headY - 21);
+      ctx.fillText(selectedChar === tutul ? "★ Tutul" : "Tutul", tutul.x, headY - 21);
     }
 
     function drawChiku() {
@@ -408,13 +482,11 @@
       const baseY = floorY + chiku.hopY;
       const tailWag = Math.sin(t * 4) * 5;
 
-      // Shadow
       ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
       ctx.beginPath();
       ctx.ellipse(chiku.x, floorY + 2, 18, 4.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Bushy squirrel tail
       ctx.fillStyle = "#92400e";
       ctx.beginPath();
       ctx.ellipse(chiku.x + 18 + tailWag * 0.4, baseY - 28 + tailWag * 0.5, 13, 22, 0.45, 0, Math.PI * 2);
@@ -424,7 +496,6 @@
       ctx.ellipse(chiku.x + 21 + tailWag * 0.4, baseY - 33 + tailWag * 0.5, 8, 13, 0.35, 0, Math.PI * 2);
       ctx.fill();
 
-      // Body & paws
       ctx.fillStyle = "#b45309";
       ctx.beginPath();
       ctx.ellipse(chiku.x, baseY - 18, 12, 16, 0, 0, Math.PI * 2);
@@ -434,7 +505,6 @@
       ctx.ellipse(chiku.x - 2, baseY - 16, 7, 11, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Head & ears
       const headY = baseY - 38;
       ctx.fillStyle = "#b45309";
       ctx.beginPath();
@@ -445,7 +515,6 @@
       ctx.ellipse(chiku.x + 3, headY - 12, 3.5, 7, 0.25, 0, Math.PI * 2);
       ctx.fill();
 
-      // Eye & nose
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
       ctx.arc(chiku.x - 6, headY - 1, 2, 0, Math.PI * 2);
@@ -457,7 +526,7 @@
 
       ctx.font = "bold 12px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Chiku", chiku.x, headY - 23);
+      ctx.fillText(selectedChar === chiku ? "★ Chiku" : "Chiku", chiku.x, headY - 23);
     }
 
     function drawFountain() {
@@ -508,6 +577,10 @@
     function loop(nowMs = 0) {
       t += 0.04;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (holdDir !== 0) {
+        selectedChar.x = Math.max(260, Math.min(700, selectedChar.x + holdDir * 3.5));
+      }
 
       const skyGrad = ctx.createLinearGradient(0, 0, 0, floorY);
       if (stormMode) {
